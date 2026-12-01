@@ -4,9 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Crônicas de Eldoria - RPG 16-Bit</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚔️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
-  @import url('[https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap](https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap)');
-
   :root {
     --bg-dark: #121016;
     --panel-bg: rgba(24, 20, 32, 0.92);
@@ -28,7 +30,7 @@
   body {
     background-color: var(--bg-dark);
     color: var(--text-main);
-    font-family: 'Press Start 2P', monospace;
+    font-family: 'Press Start 2P', 'Courier New', monospace;
     overflow: hidden;
     display: flex;
     justify-content: center;
@@ -107,7 +109,7 @@
 
   /* BOTÕES */
   button {
-    font-family: 'Press Start 2P', monospace;
+    font-family: 'Press Start 2P', 'Courier New', monospace;
     font-size: 11px;
     background: #4a3219;
     color: #fff;
@@ -1501,7 +1503,7 @@ function render() {
   // 5. NPCs
   for (const n of npcs) {
     drawHumanSprite(ctx, n.x, n.y, 1.8, n, -1, 0, false, false, 'stick');
-    ctx.font = '9px "Press Start 2P"';
+    ctx.font = '9px "Press Start 2P", monospace';
     ctx.fillStyle = '#f5d78e';
     ctx.textAlign = 'center';
     ctx.fillText(n.name, n.x, n.y - 34);
@@ -1515,7 +1517,7 @@ function render() {
   // 6. Aliados
   for (const a of allies) {
     drawHumanSprite(ctx, a.x, a.y, 1.7, a.config, a.facing, a.walkFrame, a.attackTimer > 0, false, 'sword');
-    ctx.font = '8px "Press Start 2P"';
+    ctx.font = '8px "Press Start 2P", monospace';
     ctx.fillStyle = '#70a1ff';
     ctx.textAlign = 'center';
     ctx.fillText(a.name, a.x, a.y - 32);
@@ -1584,7 +1586,7 @@ function drawHouse(x, y, wallColor, roofColor, label) {
   ctx.closePath();
   ctx.fill();
 
-  ctx.font = '9px "Press Start 2P"';
+  ctx.font = '9px "Press Start 2P", monospace';
   ctx.fillStyle = '#fff';
   ctx.textAlign = 'center';
   ctx.fillText(label, x + 65, y - 62);
