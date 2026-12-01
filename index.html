@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crônicas de Eldoria - RPG 16-Bit</title>
+<style>
+  @import url('[https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap](https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap)');
+
+  :root {
+    --bg-dark: #121016;
+    --panel-bg: rgba(24, 20, 32, 0.92);
+    --border-gold: #d4a348;
+    --border-light: #f5d78e;
+    --text-main: #f4f1ea;
+    --hp-color: #d9383a;
+    --hunger-color: #d97a28;
+    --thirst-color: #2b8cd6;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    font-family: 'Press Start 2P', monospace;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+
+  #game-container {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #000;
+  }
+
+  canvas {
+    display: block;
+    background: #1a2618;
+    width: 100%;
+    height: 100%;
+  }
+
+  .pixelated {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  /* UI OVERLAYS */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 8, 14, 0.85);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 20;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .hidden { display: none !important; }
+
+  .panel {
+    background: var(--panel-bg);
+    border: 4px solid var(--border-gold);
+    box-shadow: inset 0 0 0 4px #3b2a16, 0 10px 30px rgba(0,0,0,0.8);
+    padding: 24px;
+    max-width: 720px;
+    width: 100%;
+    border-radius: 4px;
+  }
+
+  h1 {
+    font-size: 22px;
+    color: var(--border-light);
+    text-shadow: 3px 3px 0 #5c2a12;
+    margin-bottom: 16px;
+    line-height: 1.4;
+  }
+
+  h2 {
+    font-size: 14px;
+    color: var(--border-gold);
+    margin-bottom: 14px;
+  }
+
+  p {
+    font-size: 11px;
+    line-height: 1.6;
+    margin-bottom: 14px;
+    color: #ccc;
+  }
+
+  /* BOTÕES */
+  button {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    background: #4a3219;
+    color: #fff;
+    border: 3px solid var(--border-gold);
+    padding: 10px 16px;
+    cursor: pointer;
+    transition: transform 0.1s, background 0.1s;
+    margin: 5px;
+  }
+
+  button:hover {
+    background: #6b4823;
+    transform: translateY(-2px);
+  }
+
+  button:active {
+    transform: translateY(1px);
+  }
+
+  button.primary {
+    background: #8f2d24;
+    border-color: #f5b942;
+    font-size: 13px;
+    padding: 14px 24px;
+  }
+
+  button.primary:hover { background: #b3392e; }
+
+  /* CRIAÇÃO DE PERSONAGEM */
+  .char-creator-grid {
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    gap: 20px;
+    align-items: center;
+    margin-bottom: 20px;
+    text-align: left;
+  }
+
+  #preview-canvas {
+    width: 140px;
+    height: 140px;
+    background: #231e2b;
+    border: 3px solid var(--border-gold);
+    margin: 0 auto;
+  }
+
+  .option-row {
+    margin-bottom: 12px;
+  }
+
+  .option-row label {
+    display: block;
+    font-size: 10px;
+    color: var(--border-light);
+    margin-bottom: 6px;
+  }
+
+  .cycle-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 10px;
+  }
+
+  .swatch-group {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .swatch {
+    width: 26px;
+    height: 26px;
+    border: 2px solid #fff;
+    cursor: pointer;
+  }
+
+  .swatch.active {
+    outline: 3px solid var(--border-gold);
+    transform: scale(1.1);
+  }
+
+  /* HUD IN-GAME */
+  #hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  #hud-top-left {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    background: var(--panel-bg);
+    border: 3px solid var(--border-gold);
+    padding: 12px;
+    width: 240px;
+    pointer-events: auto;
+  }
+
+  .stat-bar-wrap {
+    margin-bottom: 8px;
+  }
+  .stat-bar-wrap:last-child { margin-bottom: 0; }
+
+  .stat-label {
+    font-size: 9px;
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  .bar-bg {
+    width: 100%;
+    height: 12px;
+    background: #111;
+    border: 2px solid #555;
+  }
+
+  .bar-fill {
+    height: 100%;
+    width: 100%;
+    transition: width 0.15s;
+  }
+
+  #bar-hp { background: var(--hp-color); }
+  #bar-hunger { background: var(--hunger-color); }
+  #bar-thirst { background: var(--thirst-color); }
+
+  #biome-badge {
+    margin-top: 8px;
+    font-size: 9px;
+    color: var(--border-light);
+    text-align: center;
+    border-top: 1px solid #444;
+    padding-top: 6px;
+  }
+
+  #hud-top-right {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: auto;
+  }
+
+  .coin-box {
+    background: var(--panel-bg);
+    border: 3px solid var(--border-gold);
+    padding: 10px 14px;
+    font-size: 12px;
+    color: #ffd700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .icon-btn {
+    padding: 10px;
+    font-size: 12px;
+    margin: 0;
+  }
+
+  #hud-bottom {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  #inventory-bar {
+    display: flex;
+    gap: 6px;
+    background: var(--panel-bg);
+    border: 3px solid var(--border-gold);
+    padding: 8px;
+  }
+
+  .inv-slot {
+    width: 52px;
+    height: 52px;
+    background: #1b1724;
+    border: 2px solid #5c492e;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    position: relative;
+    font-size: 8px;
+    text-align: center;
+    padding: 2px;
+  }
+
+  .inv-slot.equipped {
+    border-color: #4cd137;
+    background: #1e2e1d;
+  }
+
+  .inv-slot:hover { border-color: var(--border-light); }
+
+  .inv-count {
+    position: absolute;
+    bottom: 2px;
+    right: 4px;
+    color: #ffd700;
+    font-size: 8px;
+  }
+
+  .inv-key {
+    position: absolute;
+    top: 2px;
+    left: 3px;
+    color: #888;
+    font-size: 7px;
+  }
+
+  #controls-hint {
+    background: rgba(0,0,0,0.7);
+    padding: 6px 12px;
+    font-size: 9px;
+    color: #ddd;
+    border-radius: 4px;
+  }
+
+  /* CAIXA DE DIÁLOGO / LOJA */
+  #dialogue-box {
+    position: absolute;
+    bottom: 110px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90%;
+    max-width: 680px;
+    background: var(--panel-bg);
+    border: 4px solid var(--border-gold);
+    padding: 18px;
+    z-index: 15;
+    pointer-events: auto;
+  }
+
+  #dialogue-speaker {
+    color: var(--border-light);
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+
+  #dialogue-text {
+    font-size: 11px;
+    line-height: 1.6;
+    margin-bottom: 14px;
+    color: #fff;
+  }
+
+  #dialogue-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* SLIDERS CONFIGURAÇÕES */
+  .setting-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 14px 0;
+    font-size: 11px;
+    text-align: left;
+  }
+
+  input[type="range"] {
+    width: 160px;
+    accent-color: var(--border-gold);
+  }
+
+  /* BOSS BAR */
+  #boss-hud {
+    position: absolute;
+    top: 85px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 420px;
+    max-width: 85%;
+    background: var(--panel-bg);
+    border: 3px solid #ff4757;
+    padding: 8px;
+    text-align: center;
+  }
+  #boss-name { font-size: 10px; color: #ff6b81; margin-bottom: 6px; }
+  #boss-bar-bg { width: 100%; height: 14px; background: #111; border: 2px solid #555; }
+  #boss-bar-fill { width: 100%; height: 100%; background: #ff4757; transition: width 0.1s; }
+</style>
+</head>
+<body>
+
+<div id="game-container">
+  <canvas id="gameCanvas" class="pixelated"></canvas>
+
+  <!-- HUD EM JOGO -->
+  <div id="hud" class="hidden">
+    <div id="hud-top-left">
+      <div class="stat-bar-wrap">
+        <div class="stat-label"><span>VIDA (HP)</span><span id="val-hp">100/100</span></div>
+        <div class="bar-bg"><div id="bar-hp" class="bar-fill"></div></div>
+      </div>
+      <div class="stat-bar-wrap">
+        <div class="stat-label"><span>FOME</span><span id="val-hunger">100%</span></div>
+        <div class="bar-bg"><div id="bar-hunger" class="bar-fill"></div></div>
+      </div>
+      <div class="stat-bar-wrap">
+        <div class="stat-label"><span>SEDE</span><span id="val-thirst">100%</span></div>
+        <div class="bar-bg"><div id="bar-thirst" class="bar-fill"></div></div>
+      </div>
+      <div id="biome-badge">VILAREJO DE OAKVALE</div>
+    </div>
+
+    <div id="boss-hud" class="hidden">
+      <div id="boss-name">IGNIS, O DRAGÃO ANCESTRAL</div>
+      <div id="boss-bar-bg"><div id="boss-bar-fill"></div></div>
+    </div>
+
+    <div id="hud-top-right">
+      <div class="coin-box">🪙 <span id="val-coins">25</span></div>
+      <button class="icon-btn" onclick="openSettings()" title="Configurações">⚙️</button>
+      <button class="icon-btn" onclick="confirmRestart()" title="Reiniciar Jogo">🔄</button>
+    </div>
+
+    <div id="dialogue-box" class="hidden">
+      <div id="dialogue-speaker">Aldeão</div>
+      <div id="dialogue-text">Olá viajante!</div>
+      <div id="dialogue-actions"></div>
+    </div>
+
+    <div id="hud-bottom">
+      <div id="inventory-bar"></div>
+      <div id="controls-hint">
+        [WASD/Setas] Mover | [ESPAÇO/Clique] Atacar | [E] Interagir | [1-6] Usar/Equipar Item | [B] Escudo
+      </div>
+    </div>
+  </div>
+
+  <!-- TELA 1: CRIAÇÃO DE PERSONAGEM -->
+  <div id="screen-creator" class="overlay">
+    <div class="panel">
+      <h1>CRÔNICAS DE ELDORIA</h1>
+      <p>Forje seu herói antes de partir para o Covil Vulcânico.</p>
+      
+      <div class="char-creator-grid">
+        <canvas id="preview-canvas" width="64" height="64" class="pixelated"></canvas>
+        
+        <div>
+          <div class="option-row">
+            <label>COR DA PELE:</label>
+            <div id="skin-swatches" class="swatch-group"></div>
+          </div>
+
+          <div class="option-row">
+            <label>COR DO CABELO:</label>
+            <div id="hair-swatches" class="swatch-group"></div>
+          </div>
+
+          <div class="option-row">
+            <label>ESTILO DE CABELO:</label>
+            <div class="cycle-control">
+              <button onclick="cycleHairStyle(-1)">◀</button>
+              <span id="hair-style-name">Curto</span>
+              <button onclick="cycleHairStyle(1)">▶</button>
+            </div>
+          </div>
+
+          <div class="option-row">
+            <label>TRAJE INICIAL:</label>
+            <div class="cycle-control">
+              <button onclick="cycleOutfit(-1)">◀</button>
+              <span id="outfit-name">Túnica de Camponês</span>
+              <button onclick="cycleOutfit(1)">▶</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button class="primary" onclick="startGame()">INICIAR JORNADA ⚔️</button>
+    </div>
+  </div>
+
+  <!-- TELA 2: CONFIGURAÇÕES -->
+  <div id="screen-settings" class="overlay hidden">
+    <div class="panel">
+      <h2>⚙️ CONFIGURAÇÕES</h2>
+
+      <div class="setting-row">
+        <span>Filtro Pixelado Nítido:</span>
+        <button id="btn-pixel-filter" onclick="togglePixelFilter()">ATIVADO</button>
+      </div>
+
+      <div class="setting-row">
+        <span>Efeitos de Partículas:</span>
+        <button id="btn-particles" onclick="toggleParticles()">ATIVADO</button>
+      </div>
+
+      <div class="setting-row">
+        <span>Volume Música (BGM):</span>
+        <input type="range" id="vol-bgm" min="0" max="1" step="0.05" value="0.35" oninput="updateAudioSettings()">
+      </div>
+
+      <div class="setting-row">
+        <span>Volume Efeitos (SFX):</span>
+        <input type="range" id="vol-sfx" min="0" max="1" step="0.05" value="0.5" oninput="updateAudioSettings()">
+      </div>
+
+      <div class="setting-row">
+        <span>Áudio Geral:</span>
+        <button id="btn-mute" onclick="toggleMute()">SOM ATIVO 🔊</button>
+      </div>
+
+      <button class="primary" onclick="closeSettings()">VOLTAR AO JOGO</button>
+    </div>
+  </div>
+
+  <!-- TELA 3: VITÓRIA -->
+  <div id="screen-victory" class="overlay hidden">
+    <div class="panel">
+      <h1>🐉 O DRAGÃO FOI DERROTADO!</h1>
+      <p>A paz retornou a Eldoria! Ignis caiu e seu tesouro agora pertence a você (+150 Moedas de Ouro).</p>
+      <p>O que deseja fazer agora, herói?</p>
+      <button class="primary" onclick="enterPostGame()">🏡 CONTINUAR NO MODO LIVRE (FAMÍLIA & CASA)</button>
+      <button onclick="resetToCreator()">🔄 REINICIAR DO ZERO</button>
+    </div>
+  </div>
+
+  <!-- TELA 4: GAME OVER -->
+  <div id="screen-gameover" class="overlay hidden">
+    <div class="panel">
+      <h1>VOCÊ PERECEU!</h1>
+      <p id="death-reason">Sua jornada terminou nas terras selvagens de Eldoria.</p>
+      <button class="primary" onclick="resetToCreator()">TENTAR NOVAMENTE</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. MOTOR DE ÁUDIO SINTETIZADO (WEB AUDIO API - ZERO DEPENDÊNCIAS EXTERNAS)
+ * ============================================================================
+ */
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.bgmVol = 0.35;
+    this.sfxVol = 0.5;
+    this.muted = false;
+    this.bgmInterval = null;
+    this.noteIndex = 0;
+  }
+
+  init() {
+    if (!this.ctx) {
+      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+    this.startBGM();
+  }
+
+  playTone(freq, type, duration, vol = 0.2, slideTo = null) {
+    if (this.muted || !this.ctx || vol <= 0) return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+    if (slideTo) {
+      osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+    }
+    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start();
+    osc.stop(this.ctx.currentTime + duration);
+  }
+
+  sfxSword() {
+    this.playTone(320, 'sawtooth', 0.14, this.sfxVol * 0.4, 90);
+  }
+
+  sfxHit() {
+    this.playTone(140, 'square', 0.15, this.sfxVol * 0.5, 45);
+  }
+
+  sfxCoin() {
+    this.playTone(987.77, 'sine', 0.08, this.sfxVol * 0.4);
+    setTimeout(() => this.playTone(1318.51, 'sine', 0.18, this.sfxVol * 0.4), 70);
+  }
+
+  sfxEat() {
+    this.playTone(300, 'triangle', 0.1, this.sfxVol * 0.4, 450);
+    setTimeout(() => this.playTone(380, 'triangle', 0.12, this.sfxVol * 0.4, 520), 90);
+  }
+
+  sfxFire() {
+    this.playTone(110, 'sawtooth', 0.35, this.sfxVol * 0.5, 40);
+  }
+
+  sfxVictory() {
+    const notes = [523.25, 659.25, 783.99, 1046.50];
+    notes.forEach((n, i) => {
+      setTimeout(() => this.playTone(n, 'square', 0.25, this.sfxVol * 0.4), i * 140);
+    });
+  }
+
+  startBGM() {
+    if (this.bgmInterval) clearInterval(this.bgmInterval);
+    const melody = [
+      293.66, 0, 349.23, 440.00, 392.00, 349.23, 329.63, 0,
+      293.66, 0, 261.63, 293.66, 329.63, 0, 220.00, 0,
+      293.66, 349.23, 440.00, 523.25, 493.88, 440.00, 392.00, 349.23,
+      329.63, 349.23, 329.63, 261.63, 293.66, 0, 0, 0
+    ];
+    this.bgmInterval = setInterval(() => {
+      if (this.muted || !this.ctx || gameState.paused) return;
+      const freq = melody[this.noteIndex % melody.length];
+      if (freq > 0) {
+        this.playTone(freq, 'triangle', 0.22, this.bgmVol * 0.18);
+        if (this.noteIndex % 4 === 0) {
+          this.playTone(freq / 2, 'sine', 0.35, this.bgmVol * 0.22);
+        }
+      }
+      this.noteIndex++;
+    }, 260);
+  }
+}
+
+const audio = new SoundEngine();
+
+/**
+ * ============================================================================
+ * 2. CONFIGURAÇÃO GLOBAL & CUSTOMIZAÇÃO DO PERSONAGEM
+ * ============================================================================
+ */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const previewCanvas = document.getElementById('preview-canvas');
+const pCtx = previewCanvas.getContext('2d');
+
+const WORLD_WIDTH = 3600;
+const WORLD_HEIGHT = 1200;
+
+const SKIN_TONES = ['#f9d5b8', '#e0ac69', '#c68642', '#8d5524', '#523218'];
+const HAIR_COLORS = ['#2c1e16', '#7a4419', '#d4a338', '#9e2a2b', '#dcdde1', '#273c75'];
+const HAIR_STYLES = ['Curto', 'Longo', 'Moicano', 'Careca'];
+const OUTFITS = [
+  { name: 'Túnica de Camponês', color: '#487eb0', trim: '#dcdde1', def: 0, bonusHp: 0 },
+  { name: 'Couro de Patrulheiro', color: '#44bd32', trim: '#8c7ae6', def: 2, bonusHp: 15 },
+  { name: 'Cota de Malha Real', color: '#7f8fa6', trim: '#fbc531', def: 4, bonusHp: 30 }
+];
+
+const charConfig = {
+  skin: SKIN_TONES[0],
+  hairColor: HAIR_COLORS[0],
+  hairStyle: 0,
+  outfit: 0
+};
+
+const settings = {
+  pixelFilter: true,
+  particles: true
+};
+
+function initCreatorUI() {
+  const skinBox = document.getElementById('skin-swatches');
+  skinBox.innerHTML = '';
+  SKIN_TONES.forEach((c) => {
+    const d = document.createElement('div');
+    d.className = 'swatch' + (charConfig.skin === c ? ' active' : '');
+    d.style.background = c;
+    d.onclick = () => { charConfig.skin = c; initCreatorUI(); drawPreview(); };
+    skinBox.appendChild(d);
+  });
+
+  const hairBox = document.getElementById('hair-swatches');
+  hairBox.innerHTML = '';
+  HAIR_COLORS.forEach((c) => {
+    const d = document.createElement('div');
+    d.className = 'swatch' + (charConfig.hairColor === c ? ' active' : '');
+    d.style.background = c;
+    d.onclick = () => { charConfig.hairColor = c; initCreatorUI(); drawPreview(); };
+    hairBox.appendChild(d);
+  });
+
+  document.getElementById('hair-style-name').innerText = HAIR_STYLES[charConfig.hairStyle];
+  document.getElementById('outfit-name').innerText = OUTFITS[charConfig.outfit].name;
+  drawPreview();
+}
+
+function cycleHairStyle(dir) {
+  charConfig.hairStyle = (charConfig.hairStyle + dir + HAIR_STYLES.length) % HAIR_STYLES.length;
+  initCreatorUI();
+}
+
+function cycleOutfit(dir) {
+  charConfig.outfit = (charConfig.outfit + dir + OUTFITS.length) % OUTFITS.length;
+  initCreatorUI();
+}
+
+/**
+ * ============================================================================
+ * 3. RENDERIZADOR PIXEL ART PROCEDURAL (SPRITES EM CANVAS)
+ * ============================================================================
+ */
+function drawHumanSprite(context, x, y, scale, config, facing = 1, walkFrame = 0, attacking = false, blocking = false, weaponType = 'sword') {
+  context.save();
+  context.translate(Math.round(x), Math.round(y));
+  context.scale(scale * facing, scale);
+
+  const bob = Math.sin(walkFrame * 0.25) * 1.5;
+  const outfit = OUTFITS[config.outfit];
+
+  // Sombra no chão
+  context.fillStyle = 'rgba(0,0,0,0.35)';
+  context.fillRect(-7, 12, 14, 4);
+
+  // Pernas
+  const legOffset = Math.sin(walkFrame * 0.25) * 3;
+  context.fillStyle = '#2f3640';
+  context.fillRect(-5, 6 + legOffset, 4, 7);
+  context.fillRect(1, 6 - legOffset, 4, 7);
+
+  // Corpo / Armadura
+  context.fillStyle = outfit.color;
+  context.fillRect(-6, -4 + bob, 12, 11);
+
+  // Detalhe da roupa
+  context.fillStyle = outfit.trim;
+  context.fillRect(-2, -4 + bob, 4, 11);
+
+  // Cabeça
+  context.fillStyle = config.skin;
+  context.fillRect(-5, -13 + bob, 10, 9);
+
+  // Olhos
+  context.fillStyle = '#111';
+  context.fillRect(2, -10 + bob, 2, 2);
+
+  // Cabelo
+  context.fillStyle = config.hairColor;
+  if (config.hairStyle === 0) {
+    context.fillRect(-6, -15 + bob, 12, 4);
+    context.fillRect(-6, -12 + bob, 3, 4);
+  } else if (config.hairStyle === 1) {
+    context.fillRect(-6, -15 + bob, 12, 4);
+    context.fillRect(-7, -12 + bob, 4, 10);
+  } else if (config.hairStyle === 2) {
+    context.fillRect(-2, -17 + bob, 6, 4);
+  }
+
+  // Escudo
+  if (blocking) {
+    context.fillStyle = '#7f8fa6';
+    context.fillRect(4, -5 + bob, 5, 11);
+    context.fillStyle = '#fbc531';
+    context.fillRect(5, -3 + bob, 3, 7);
+  }
+
+  // Arma na mão
+  context.save();
+  context.translate(5, 1 + bob);
+  if (attacking) {
+    context.rotate(Math.PI / 2.2);
+  } else {
+    context.rotate(-0.3);
+  }
+
+  if (weaponType === 'sword' || weaponType === 'greatsword') {
+    const len = weaponType === 'greatsword' ? 16 : 12;
+    context.fillStyle = '#5c3a21';
+    context.fillRect(-1, -2, 3, 4);
+    context.fillStyle = '#fbc531';
+    context.fillRect(-3, -3, 7, 2);
+    context.fillStyle = weaponType === 'greatsword' ? '#70a1ff' : '#dcdde1';
+    context.fillRect(-1, -3 - len, 3, len);
+  } else if (weaponType === 'axe') {
+    context.fillStyle = '#5c3a21';
+    context.fillRect(-1, -14, 2, 16);
+    context.fillStyle = '#b2bec3';
+    context.fillRect(1, -14, 6, 7);
+  } else {
+    context.fillStyle = '#6F4E37';
+    context.fillRect(-1, -10, 2, 12);
+  }
+
+  context.restore();
+  context.restore();
+}
+
+function drawPreview() {
+  pCtx.clearRect(0, 0, 64, 64);
+  drawHumanSprite(pCtx, 32, 38, 2.2, charConfig, 1, 0, false, false, 'sword');
+}
+
+/**
+ * ============================================================================
+ * 4. BANCO DE ITENS, ARMAS, NPCS E INIMIGOS
+ * ============================================================================
+ */
+const ITEMS_DB = {
+  stick: { id: 'stick', name: 'Graveto', type: 'weapon', weaponType: 'stick', dmg: 12, icon: '🪵', desc: 'Arma básica (12 Dano)' },
+  sword: { id: 'sword', name: 'Espada Ferro', type: 'weapon', weaponType: 'sword', dmg: 24, icon: '🗡️', desc: 'Espada afiada (24 Dano)' },
+  axe: { id: 'axe', name: 'Machado Guerra', type: 'weapon', weaponType: 'axe', dmg: 36, icon: '🪓', desc: 'Pesado e letal (36 Dano)' },
+  greatsword: { id: 'greatsword', name: 'Lâmina Dracônica', type: 'weapon', weaponType: 'greatsword', dmg: 52, icon: '⚔️', desc: 'Forjada com magia (52 Dano)' },
+  bread: { id: 'bread', name: 'Pão Assado', type: 'food', hunger: 35, hp: 10, icon: '🍞', desc: '+35 Fome, +10 HP' },
+  meat: { id: 'meat', name: 'Carne Assada', type: 'food', hunger: 60, hp: 25, icon: '🍖', desc: '+60 Fome, +25 HP' },
+  water: { id: 'water', name: 'Cantil Água', type: 'drink', thirst: 45, hp: 5, icon: '💧', desc: '+45 Sede, +5 HP' },
+  potion: { id: 'potion', name: 'Poção Vital', type: 'drink', thirst: 30, hp: 55, icon: '🧪', desc: '+55 HP, +30 Sede' }
+};
+
+let gameState = {
+  started: false,
+  paused: false,
+  postGame: false,
+  houseBought: false,
+  familyCount: 0,
+  camera: { x: 0, y: 0 }
+};
+
+let player = {};
+let entities = [];
+let npcs = [];
+let allies = [];
+let pickups = [];
+let projectiles = [];
+let particles = [];
+let boss = null;
+const keys = {};
+
+/**
+ * ============================================================================
+ * 5. INICIALIZAÇÃO DO MUNDO E PROGRESSÃO DE BIOMAS
+ * ============================================================================
+ */
+function initWorld() {
+  const outfit = OUTFITS[charConfig.outfit];
+  player = {
+    x: 240,
+    y: 600,
+    vx: 0,
+    vy: 0,
+    speed: 210,
+    hp: 100 + outfit.bonusHp,
+    maxHp: 100 + outfit.bonusHp,
+    hunger: 100,
+    thirst: 100,
+    coins: 30,
+    facing: 1,
+    walkFrame: 0,
+    attackTimer: 0,
+    attackCooldown: 0,
+    blocking: false,
+    invulnTimer: 0,
+    equippedWeapon: 'stick',
+    inventory: [
+      { id: 'stick', count: 1 },
+      { id: 'bread', count: 2 },
+      { id: 'water', count: 2 }
+    ]
+  };
+
+  entities = [];
+  npcs = [];
+  allies = [];
+  pickups = [];
+  projectiles = [];
+  particles = [];
+  gameState.postGame = false;
+  gameState.houseBought = false;
+  gameState.familyCount = 0;
+
+  npcs.push({
+    x: 340, y: 520, name: 'Ancião Garrick', role: 'lore',
+    skin: '#e0ac69', hairColor: '#dcdde1', hairStyle: 1, outfit: 0,
+    dialogue: 'Bem-vindo a Oakvale! Ignis, o Dragão do Leste, despertou no Vulcão. Equipe-se na floresta e nas cavernas antes de enfrentá-lo!'
+  });
+
+  npcs.push({
+    x: 560, y: 660, name: 'Mercadora Lyra', role: 'shop',
+    skin: '#f9d5b8', hairColor: '#9e2a2b', hairStyle: 1, outfit: 1,
+    dialogue: 'Suprimentos frescos para sua jornada! Não deixe a fome ou a sede zerarem.'
+  });
+
+  npcs.push({
+    x: 780, y: 460, name: 'Corretor Barnaby', role: 'house',
+    skin: '#c68642', hairColor: '#2c1e16', hairStyle: 0, outfit: 2,
+    dialogue: 'Esta bela mansão medieval está à venda por 100 Moedas de Ouro. Ideal para constituir família após salvar o reino!'
+  });
+
+  npcs.push({
+    x: 1850, y: 580, name: 'Ferreiro Exilado', role: 'smith',
+    skin: '#8d5524', hairColor: '#2c1e16', hairStyle: 3, outfit: 2,
+    dialogue: 'As cavernas à frente guardam esqueletos antigos. Posso forjar uma Lâmina Dracônica por 80 Moedas!'
+  });
+
+  const initialLoot = [
+    { x: 450, y: 420, itemId: 'bread' },
+    { x: 650, y: 780, itemId: 'water' },
+    { x: 1050, y: 400, itemId: 'sword' },
+    { x: 1200, y: 750, itemId: 'water' },
+    { x: 1450, y: 520, itemId: 'bread' },
+    { x: 1700, y: 820, itemId: 'meat' },
+    { x: 2100, y: 450, itemId: 'axe' },
+    { x: 2350, y: 740, itemId: 'potion' },
+    { x: 2650, y: 550, itemId: 'meat' },
+    { x: 2720, y: 620, itemId: 'potion' }
+  ];
+  initialLoot.forEach(l => spawnPickup(l.x, l.y, l.itemId, 0));
+
+  for (let i = 0; i < 8; i++) {
+    entities.push(createEnemy('slime', 1000 + i * 110, 350 + (i % 3) * 220));
+  }
+  for (let i = 0; i < 5; i++) {
+    entities.push(createEnemy('wolf', 1300 + i * 120, 400 + (i % 2) * 320));
+  }
+  for (let i = 0; i < 7; i++) {
+    entities.push(createEnemy('skeleton', 1980 + i * 115, 360 + (i % 3) * 210));
+  }
+
+  boss = {
+    x: 3320,
+    y: 600,
+    hp: 450,
+    maxHp: 450,
+    alive: true,
+    state: 'idle',
+    timer: 2.0,
+    vx: 0,
+    vy: 0,
+    wingAngle: 0
+  };
+
+  updateInventoryUI();
+  updateHUD();
+}
+
+function createEnemy(type, x, y) {
+  if (type === 'slime') {
+    return { type, name: 'Slime Ácido', x, y, hp: 40, maxHp: 40, speed: 65, dmg: 8, radius: 16, coins: 10, drop: 'water', hitFlash: 0 };
+  } else if (type === 'wolf') {
+    return { type, name: 'Lobo Cinzento', x, y, hp: 65, maxHp: 65, speed: 115, dmg: 14, radius: 18, coins: 18, drop: 'meat', hitFlash: 0 };
+  } else {
+    return { type, name: 'Esqueleto Guerreiro', x, y, hp: 95, maxHp: 95, speed: 85, dmg: 20, radius: 18, coins: 28, drop: 'potion', hitFlash: 0 };
+  }
+}
+
+function spawnPickup(x, y, itemId, coins = 0) {
+  pickups.push({ x, y, itemId, coins, bob: Math.random() * Math.PI * 2 });
+}
+
+function spawnParticles(x, y, color, count = 8) {
+  if (!settings.particles) return;
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const spd = 40 + Math.random() * 90;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * spd,
+      vy: Math.sin(angle) * spd,
+      life: 0.4 + Math.random() * 0.3,
+      color,
+      size: 3 + Math.random() * 3
+    });
+  }
+}
+
+/**
+ * ============================================================================
+ * 6. LÓGICA DE COMBATE, INVENTÁRIO E INTERAÇÃO
+ * ============================================================================
+ */
+function playerAttack() {
+  if (player.attackCooldown > 0 || gameState.paused) return;
+  player.attackTimer = 0.22;
+  player.attackCooldown = 0.38;
+  audio.sfxSword();
+
+  const weapon = ITEMS_DB[player.equippedWeapon];
+  const reach = weapon.weaponType === 'greatsword' ? 68 : 52;
+  const hitX = player.x + player.facing * (reach * 0.65);
+  const hitY = player.y;
+
+  for (let i = entities.length - 1; i >= 0; i--) {
+    const e = entities[i];
+    const dist = Math.hypot(e.x - hitX, e.y - hitY);
+    if (dist <= reach + e.radius) {
+      e.hp -= weapon.dmg;
+      e.hitFlash = 0.15;
+      const angle = Math.atan2(e.y - player.y, e.x - player.x);
+      e.x += Math.cos(angle) * 24;
+      e.y += Math.sin(angle) * 24;
+      audio.sfxHit();
+      spawnParticles(e.x, e.y, '#ff4757', 10);
+
+      if (e.hp <= 0) {
+        spawnPickup(e.x, e.y, Math.random() < 0.65 ? e.drop : null, e.coins);
+        entities.splice(i, 1);
+      }
+    }
+  }
+
+  if (boss && boss.alive) {
+    const distBoss = Math.hypot(boss.x - hitX, boss.y - hitY);
+    if (distBoss <= reach + 55) {
+      boss.hp -= weapon.dmg;
+      audio.sfxHit();
+      spawnParticles(boss.x, boss.y, '#ffa502', 14);
+
+      if (boss.hp <= 0) {
+        boss.hp = 0;
+        boss.alive = false;
+        player.coins += 150;
+        audio.sfxVictory();
+        spawnParticles(boss.x, boss.y, '#ff4757', 45);
+        document.getElementById('boss-hud').classList.add('hidden');
+        setTimeout(() => {
+          gameState.paused = true;
+          document.getElementById('screen-victory').classList.remove('hidden');
+        }, 900);
+      }
+    }
+  }
+}
+
+function addItemToInventory(itemId) {
+  const itemDef = ITEMS_DB[itemId];
+  if (!itemDef) return;
+
+  if (itemDef.type === 'weapon') {
+    if (!player.inventory.some(s => s.id === itemId)) {
+      player.inventory.push({ id: itemId, count: 1 });
+    }
+    player.equippedWeapon = itemId;
+  } else {
+    const existing = player.inventory.find(s => s.id === itemId);
+    if (existing) {
+      existing.count++;
+    } else if (player.inventory.length < 6) {
+      player.inventory.push({ id: itemId, count: 1 });
+    }
+  }
+  updateInventoryUI();
+}
+
+function useInventorySlot(index) {
+  if (index < 0 || index >= player.inventory.length) return;
+  const slot = player.inventory[index];
+  const item = ITEMS_DB[slot.id];
+
+  if (item.type === 'weapon') {
+    player.equippedWeapon = item.id;
+    audio.sfxSword();
+  } else if (item.type === 'food' || item.type === 'drink') {
+    if (item.hunger) player.hunger = Math.min(100, player.hunger + item.hunger);
+    if (item.thirst) player.thirst = Math.min(100, player.thirst + item.thirst);
+    if (item.hp) player.hp = Math.min(player.maxHp, player.hp + item.hp);
+    audio.sfxEat();
+    spawnParticles(player.x, player.y - 10, '#2ed573', 10);
+    slot.count--;
+    if (slot.count <= 0) {
+      player.inventory.splice(index, 1);
+    }
+  }
+  updateInventoryUI();
+  updateHUD();
+}
+
+function interactWithNearestNPC() {
+  const dBox = document.getElementById('dialogue-box');
+  if (!dBox.classList.contains('hidden')) {
+    dBox.classList.add('hidden');
+    return;
+  }
+
+  let nearest = null;
+  let minDist = 85;
+  for (const n of npcs) {
+    const d = Math.hypot(n.x - player.x, n.y - player.y);
+    if (d < minDist) {
+      minDist = d;
+      nearest = n;
+    }
+  }
+  if (!nearest) return;
+
+  document.getElementById('dialogue-speaker').innerText = nearest.name;
+  document.getElementById('dialogue-text').innerText = nearest.dialogue;
+  const actions = document.getElementById('dialogue-actions');
+  actions.innerHTML = '';
+
+  if (nearest.role === 'shop') {
+    addDialogueBtn('Comprar Pão (10🪙)', () => buyItem('bread', 10));
+    addDialogueBtn('Comprar Cantil (10🪙)', () => buyItem('water', 10));
+    addDialogueBtn('Comprar Carne (20🪙)', () => buyItem('meat', 20));
+    addDialogueBtn('Comprar Poção (25🪙)', () => buyItem('potion', 25));
+  } else if (nearest.role === 'smith') {
+    addDialogueBtn('Forjar Lâmina Dracônica (80🪙)', () => buyItem('greatsword', 80));
+  } else if (nearest.role === 'house') {
+    if (!gameState.houseBought) {
+      addDialogueBtn('Comprar Casa Medieval (100🪙)', () => {
+        if (player.coins >= 100) {
+          player.coins -= 100;
+          gameState.houseBought = true;
+          audio.sfxVictory();
+          document.getElementById('dialogue-text').innerText = 'Parabéns! A casa ao lado agora é sua! Você pode recrutar familiares e aliados aqui.';
+          interactWithNearestNPC();
+          interactWithNearestNPC();
+        } else {
+          document.getElementById('dialogue-text').innerText = 'Você precisa de 100 Moedas de Ouro! Derrote monstros ou o Dragão.';
+        }
+      });
+    } else {
+      if (gameState.familyCount < 3) {
+        addDialogueBtn('Recrutar Parceiro(a) / Aliado IA (25🪙)', () => {
+          if (player.coins >= 25) {
+            player.coins -= 25;
+            recruitAlly();
+            document.getElementById('dialogue-text').innerText = 'Um novo membro da família se juntou ao seu grupo e lutará ao seu lado!';
+          } else {
+            document.getElementById('dialogue-text').innerText = 'Ouro insuficiente (25🪙 necessários).';
+          }
+        });
+      }
+    }
+  }
+
+  addDialogueBtn('Fechar [E]', () => dBox.classList.add('hidden'));
+  dBox.classList.remove('hidden');
+}
+
+function addDialogueBtn(label, onClick) {
+  const btn = document.createElement('button');
+  btn.innerText = label;
+  btn.onclick = onClick;
+  document.getElementById('dialogue-actions').appendChild(btn);
+}
+
+function buyItem(itemId, cost) {
+  if (player.coins >= cost) {
+    player.coins -= cost;
+    addItemToInventory(itemId);
+    audio.sfxCoin();
+    updateHUD();
+  } else {
+    document.getElementById('dialogue-text').innerText = 'Moedas insuficientes!';
+  }
+}
+
+function recruitAlly() {
+  gameState.familyCount++;
+  const names = ['Parceira Elena', 'Filho Arthur', 'Guardião Rowan'];
+  allies.push({
+    name: names[allies.length % names.length],
+    x: player.x - 30 * (allies.length + 1),
+    y: player.y + 20,
+    facing: 1,
+    walkFrame: 0,
+    attackTimer: 0,
+    cooldown: 0,
+    config: {
+      skin: SKIN_TONES[(allies.length + 1) % SKIN_TONES.length],
+      hairColor: HAIR_COLORS[(allies.length + 2) % HAIR_COLORS.length],
+      hairStyle: allies.length % 2,
+      outfit: (allies.length + 1) % OUTFITS.length
+    }
+  });
+}
+
+/**
+ * ============================================================================
+ * 7. ATUALIZAÇÃO DO LOOP PRINCIPAL (FÍSICA, IA, SOBREVIVÊNCIA)
+ * ============================================================================
+ */
+function update(dt) {
+  if (!gameState.started || gameState.paused) return;
+
+  // 1. Movimentação do Jogador
+  let dx = 0, dy = 0;
+  if (keys['KeyW'] || keys['ArrowUp']) dy -= 1;
+  if (keys['KeyS'] || keys['ArrowDown']) dy += 1;
+  if (keys['KeyA'] || keys['ArrowLeft']) dx -= 1;
+  if (keys['KeyD'] || keys['ArrowRight']) dx += 1;
+
+  player.blocking = !!(keys['KeyB'] || keys['ShiftLeft']);
+
+  if (dx !== 0 || dy !== 0) {
+    const len = Math.hypot(dx, dy);
+    dx /= len; dy /= len;
+    const moveSpd = player.blocking ? player.speed * 0.5 : player.speed;
+    player.x += dx * moveSpd * dt;
+    player.y += dy * moveSpd * dt;
+    if (dx !== 0) player.facing = dx > 0 ? 1 : -1;
+    player.walkFrame += dt * 45;
+  } else {
+    player.walkFrame = 0;
+  }
+
+  player.x = Math.max(40, Math.min(WORLD_WIDTH - 40, player.x));
+  player.y = Math.max(140, Math.min(WORLD_HEIGHT - 60, player.y));
+
+  if (player.attackTimer > 0) player.attackTimer -= dt;
+  if (player.attackCooldown > 0) player.attackCooldown -= dt;
+  if (player.invulnTimer > 0) player.invulnTimer -= dt;
+
+  // 2. Sistema de Sobrevivência
+  player.hunger = Math.max(0, player.hunger - 1.15 * dt);
+  player.thirst = Math.max(0, player.thirst - 1.55 * dt);
+
+  if (player.hunger <= 0 || player.thirst <= 0) {
+    player.hp -= 4.5 * dt;
+    if (player.hp <= 0) {
+      triggerGameOver(player.hunger <= 0 ? 'Você sucumbiu à fome extrema.' : 'Você sucumbiu à desidratação.');
+      return;
+    }
+  }
+
+  if (player.x < 900 && player.hunger > 70 && player.thirst > 70 && player.hp < player.maxHp) {
+    player.hp = Math.min(player.maxHp, player.hp + 3 * dt);
+  }
+
+  // 3. Coleta de Itens e Moedas
+  for (let i = pickups.length - 1; i >= 0; i--) {
+    const p = pickups[i];
+    p.bob += dt * 4;
+    if (Math.hypot(p.x - player.x, p.y - player.y) < 34) {
+      if (p.coins > 0) {
+        player.coins += p.coins;
+        audio.sfxCoin();
+      }
+      if (p.itemId) {
+        addItemToInventory(p.itemId);
+        audio.sfxCoin();
+      }
+      pickups.splice(i, 1);
+    }
+  }
+
+  // 4. IA dos Inimigos Comuns
+  for (const e of entities) {
+    if (e.hitFlash > 0) e.hitFlash -= dt;
+    const dist = Math.hypot(player.x - e.x, player.y - e.y);
+    if (dist < 320 && dist > e.radius + 14) {
+      const ang = Math.atan2(player.y - e.y, player.x - e.x);
+      e.x += Math.cos(ang) * e.speed * dt;
+      e.y += Math.sin(ang) * e.speed * dt;
+    }
+    if (dist <= e.radius + 18) {
+      damagePlayer(e.dmg);
+    }
+  }
+
+  // 5. IA do Chefe Final (Dragão Ignis)
+  const bossHud = document.getElementById('boss-hud');
+  if (boss && boss.alive && player.x > 2750) {
+    bossHud.classList.remove('hidden');
+    document.getElementById('boss-bar-fill').style.width = `${(boss.hp / boss.maxHp) * 100}%`;
+    boss.wingAngle += dt * 6;
+    boss.timer -= dt;
+
+    const dist = Math.hypot(player.x - boss.x, player.y - boss.y);
+
+    if (boss.state === 'idle') {
+      const ang = Math.atan2(player.y - boss.y, player.x - boss.x);
+      boss.x += Math.cos(ang) * 75 * dt;
+      boss.y += Math.sin(ang) * 75 * dt;
+
+      if (boss.timer <= 0) {
+        if (Math.random() < 0.55) {
+          boss.state = 'fire';
+          boss.timer = 2.2;
+          audio.sfxFire();
+          const baseAng = Math.atan2(player.y - boss.y, player.x - boss.x);
+          [-0.25, 0, 0.25].forEach(spread => {
+            projectiles.push({
+              x: boss.x - 30,
+              y: boss.y,
+              vx: Math.cos(baseAng + spread) * 280,
+              vy: Math.sin(baseAng + spread) * 280,
+              life: 2.5,
+              dmg: 22
+            });
+          });
+        } else {
+          boss.state = 'charge';
+          boss.timer = 1.4;
+          const ang = Math.atan2(player.y - boss.y, player.x - boss.x);
+          boss.vx = Math.cos(ang) * 340;
+          boss.vy = Math.sin(ang) * 340;
+        }
+      }
+    } else if (boss.state === 'charge') {
+      boss.x += boss.vx * dt;
+      boss.y += boss.vy * dt;
+      boss.x = Math.max(2850, Math.min(WORLD_WIDTH - 80, boss.x));
+      boss.y = Math.max(180, Math.min(WORLD_HEIGHT - 100, boss.y));
+      if (boss.timer <= 0) {
+        boss.state = 'idle';
+        boss.timer = 1.8;
+      }
+    } else {
+      boss.state = 'idle';
+    }
+
+    if (dist < 62) {
+      damagePlayer(26);
+    }
+  } else {
+    bossHud.classList.add('hidden');
+  }
+
+  // 6. Projéteis
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const pr = projectiles[i];
+    pr.x += pr.vx * dt;
+    pr.y += pr.vy * dt;
+    pr.life -= dt;
+    spawnParticles(pr.x, pr.y, '#ff6b81', 1);
+
+    if (Math.hypot(pr.x - player.x, pr.y - player.y) < 22) {
+      damagePlayer(pr.dmg);
+      projectiles.splice(i, 1);
+      continue;
+    }
+    if (pr.life <= 0) projectiles.splice(i, 1);
+  }
+
+  // 7. IA dos Aliados / Família
+  allies.forEach((ally, idx) => {
+    if (ally.attackTimer > 0) ally.attackTimer -= dt;
+    if (ally.cooldown > 0) ally.cooldown -= dt;
+
+    let target = null;
+    let bestD = 240;
+    for (const e of entities) {
+      const d = Math.hypot(e.x - ally.x, e.y - ally.y);
+      if (d < bestD) { bestD = d; target = e; }
+    }
+
+    if (target) {
+      const ang = Math.atan2(target.y - ally.y, target.x - ally.x);
+      ally.facing = Math.cos(ang) >= 0 ? 1 : -1;
+      if (bestD > 35) {
+        ally.x += Math.cos(ang) * 165 * dt;
+        ally.y += Math.sin(ang) * 165 * dt;
+        ally.walkFrame += dt * 40;
+      } else if (ally.cooldown <= 0) {
+        ally.attackTimer = 0.2;
+        ally.cooldown = 0.7;
+        target.hp -= 18;
+        target.hitFlash = 0.15;
+        spawnParticles(target.x, target.y, '#70a1ff', 6);
+        if (target.hp <= 0) {
+          spawnPickup(target.x, target.y, null, target.coins);
+          entities.splice(entities.indexOf(target), 1);
+        }
+      }
+    } else {
+      const followX = player.x - player.facing * (45 + idx * 32);
+      const followY = player.y + (idx - 1) * 28;
+      const d = Math.hypot(followX - ally.x, followY - ally.y);
+      if (d > 15) {
+        const ang = Math.atan2(followY - ally.y, followX - ally.x);
+        ally.x += Math.cos(ang) * 185 * dt;
+        ally.y += Math.sin(ang) * 185 * dt;
+        ally.facing = Math.cos(ang) >= 0 ? 1 : -1;
+        ally.walkFrame += dt * 40;
+      } else {
+        ally.walkFrame = 0;
+      }
+    }
+  });
+
+  // 8. Partículas
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    pt.life -= dt;
+    if (pt.life <= 0) particles.splice(i, 1);
+  }
+
+  // 9. Câmera
+  gameState.camera.x = Math.max(0, Math.min(WORLD_WIDTH - canvas.width, player.x - canvas.width / 2));
+  gameState.camera.y = Math.max(0, Math.min(WORLD_HEIGHT - canvas.height, player.y - canvas.height / 2));
+
+  updateHUD();
+}
+
+function damagePlayer(amount) {
+  if (player.invulnTimer > 0) return;
+  const armorDef = OUTFITS[charConfig.outfit].def;
+  let finalDmg = Math.max(2, amount - armorDef);
+
+  if (player.blocking) {
+    finalDmg = Math.floor(finalDmg * 0.3);
+    audio.playTone(600, 'square', 0.08, audio.sfxVol * 0.4);
+  } else {
+    audio.sfxHit();
+  }
+
+  player.hp -= finalDmg;
+  player.invulnTimer = 0.75;
+  spawnParticles(player.x, player.y, '#ff4757', 8);
+
+  if (player.hp <= 0) {
+    player.hp = 0;
+    triggerGameOver('Você caiu em combate contra as criaturas de Eldoria.');
+  }
+}
+
+/**
+ * ============================================================================
+ * 8. RENDERIZAÇÃO DO MUNDO 16-BIT (CENÁRIO, ENTIDADES E EFEITOS)
+ * ============================================================================
+ */
+function render() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (!gameState.started) return;
+
+  ctx.save();
+  ctx.translate(-Math.round(gameState.camera.x), -Math.round(gameState.camera.y));
+
+  // 1. Fundos dos Biomas
+  ctx.fillStyle = '#3b6e35';
+  ctx.fillRect(0, 0, 900, WORLD_HEIGHT);
+
+  ctx.fillStyle = '#9c7a54';
+  ctx.fillRect(0, 560, 2800, 90);
+
+  ctx.fillStyle = '#234a26';
+  ctx.fillRect(900, 0, 1000, WORLD_HEIGHT);
+
+  ctx.fillStyle = '#2f323a';
+  ctx.fillRect(1900, 0, 900, WORLD_HEIGHT);
+
+  ctx.fillStyle = '#2b1414';
+  ctx.fillRect(2800, 0, 800, WORLD_HEIGHT);
+
+  ctx.fillStyle = '#e84118';
+  ctx.fillRect(2850, 120, 700, 50);
+  ctx.fillRect(2850, 1030, 700, 60);
+
+  // 2. Construções do Vilarejo
+  drawHouse(260, 320, '#8c583a', '#a83232', 'Estalagem');
+  drawHouse(520, 440, '#7a5230', '#2e5984', 'Mercado');
+  drawHouse(740, 250, '#9c6b43', gameState.houseBought ? '#d4a348' : '#57606f', gameState.houseBought ? 'Sua Mansão' : 'À Venda (100🪙)');
+
+  // 3. Árvores e Rochas
+  for (let tx = 950; tx < 1850; tx += 160) {
+    drawTree(tx, 220);
+    drawTree(tx + 70, 920);
+  }
+  for (let rx = 1950; rx < 2750; rx += 180) {
+    drawRock(rx, 240);
+    drawRock(rx + 80, 940);
+  }
+
+  // 4. Coletáveis
+  for (const p of pickups) {
+    const py = p.y + Math.sin(p.bob) * 4;
+    if (p.coins > 0) {
+      ctx.fillStyle = '#ffd700';
+      ctx.beginPath();
+      ctx.arc(p.x - 8, py, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#b38b00';
+      ctx.stroke();
+    }
+    if (p.itemId) {
+      const item = ITEMS_DB[p.itemId];
+      ctx.font = '18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(item.icon, p.x + 6, py + 6);
+    }
+  }
+
+  // 5. NPCs
+  for (const n of npcs) {
+    drawHumanSprite(ctx, n.x, n.y, 1.8, n, -1, 0, false, false, 'stick');
+    ctx.font = '9px "Press Start 2P"';
+    ctx.fillStyle = '#f5d78e';
+    ctx.textAlign = 'center';
+    ctx.fillText(n.name, n.x, n.y - 34);
+
+    if (Math.hypot(n.x - player.x, n.y - player.y) < 85) {
+      ctx.fillStyle = '#fff';
+      ctx.fillText('[E] Falar', n.x, n.y - 48);
+    }
+  }
+
+  // 6. Aliados
+  for (const a of allies) {
+    drawHumanSprite(ctx, a.x, a.y, 1.7, a.config, a.facing, a.walkFrame, a.attackTimer > 0, false, 'sword');
+    ctx.font = '8px "Press Start 2P"';
+    ctx.fillStyle = '#70a1ff';
+    ctx.textAlign = 'center';
+    ctx.fillText(a.name, a.x, a.y - 32);
+  }
+
+  // 7. Inimigos
+  for (const e of entities) {
+    drawEnemy(e);
+  }
+
+  // 8. Chefe Final
+  if (boss && boss.alive) {
+    drawDragon(boss);
+  }
+
+  // 9. Jogador
+  if (player.invulnTimer <= 0 || Math.floor(player.invulnTimer * 16) % 2 === 0) {
+    const wType = ITEMS_DB[player.equippedWeapon].weaponType;
+    drawHumanSprite(ctx, player.x, player.y, 1.85, charConfig, player.facing, player.walkFrame, player.attackTimer > 0, player.blocking, wType);
+  }
+
+  if (player.attackTimer > 0) {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    const startAng = player.facing === 1 ? -0.9 : Math.PI - 0.9;
+    ctx.arc(player.x, player.y, 44, startAng, startAng + 1.8);
+    ctx.stroke();
+  }
+
+  // 10. Projéteis
+  for (const pr of projectiles) {
+    ctx.fillStyle = '#ff4757';
+    ctx.beginPath();
+    ctx.arc(pr.x, pr.y, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffa502';
+    ctx.beginPath();
+    ctx.arc(pr.x, pr.y, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 11. Partículas
+  for (const pt of particles) {
+    ctx.fillStyle = pt.color;
+    ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+  }
+
+  ctx.restore();
+}
+
+function drawHouse(x, y, wallColor, roofColor, label) {
+  ctx.fillStyle = wallColor;
+  ctx.fillRect(x, y, 130, 95);
+  ctx.fillStyle = '#3d2817';
+  ctx.fillRect(x + 50, y + 45, 30, 50);
+  ctx.fillStyle = '#f5d78e';
+  ctx.fillRect(x + 18, y + 30, 20, 20);
+  ctx.fillRect(x + 92, y + 30, 20, 20);
+
+  ctx.fillStyle = roofColor;
+  ctx.beginPath();
+  ctx.moveTo(x - 12, y);
+  ctx.lineTo(x + 65, y - 55);
+  ctx.lineTo(x + 142, y);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.font = '9px "Press Start 2P"';
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+  ctx.fillText(label, x + 65, y - 62);
+}
+
+function drawTree(x, y) {
+  ctx.fillStyle = '#4a3219';
+  ctx.fillRect(x - 8, y, 16, 36);
+  ctx.fillStyle = '#193b1c';
+  ctx.fillRect(x - 32, y - 42, 64, 46);
+  ctx.fillStyle = '#27592b';
+  ctx.fillRect(x - 24, y - 62, 48, 28);
+}
+
+function drawRock(x, y) {
+  ctx.fillStyle = '#57606f';
+  ctx.fillRect(x - 26, y - 16, 52, 32);
+  ctx.fillStyle = '#747d8c';
+  ctx.fillRect(x - 18, y - 24, 36, 14);
+}
+
+function drawEnemy(e) {
+  ctx.save();
+  ctx.translate(Math.round(e.x), Math.round(e.y));
+  if (e.hitFlash > 0) ctx.filter = 'brightness(2.5)';
+
+  if (e.type === 'slime') {
+    ctx.fillStyle = '#2ed573';
+    ctx.fillRect(-16, -10, 32, 22);
+    ctx.fillRect(-12, -16, 24, 8);
+    ctx.fillStyle = '#111';
+    ctx.fillRect(-8, -6, 4, 4);
+    ctx.fillRect(4, -6, 4, 4);
+  } else if (e.type === 'wolf') {
+    ctx.fillStyle = '#747d8c';
+    ctx.fillRect(-20, -10, 40, 20);
+    ctx.fillRect(-24, -18, 16, 14);
+    ctx.fillStyle = '#ff4757';
+    ctx.fillRect(-22, -14, 3, 3);
+  } else {
+    ctx.fillStyle = '#dfe4ea';
+    ctx.fillRect(-10, -22, 20, 16);
+    ctx.fillRect(-8, -4, 16, 20);
+    ctx.fillStyle = '#111';
+    ctx.fillRect(-6, -16, 4, 4);
+    ctx.fillRect(2, -16, 4, 4);
+  }
+
+  ctx.filter = 'none';
+  ctx.fillStyle = '#111';
+  ctx.fillRect(-18, -32, 36, 5);
+  ctx.fillStyle = '#ff4757';
+  ctx.fillRect(-18, -32, 36 * (e.hp / e.maxHp), 5);
+  ctx.restore();
+}
+
+function drawDragon(b) {
+  ctx.save();
+  ctx.translate(Math.round(b.x), Math.round(b.y));
+
+  const wingY = Math.sin(b.wingAngle) * 24;
+  ctx.fillStyle = '#8f1d1d';
+  ctx.beginPath();
+  ctx.moveTo(0, -10);
+  ctx.lineTo(45, -75 + wingY);
+  ctx.lineTo(75, -15);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#c23616';
+  ctx.fillRect(-45, -30, 95, 60);
+
+  ctx.fillStyle = '#e1b12c';
+  ctx.fillRect(-35, 10, 70, 20);
+
+  ctx.fillStyle = '#c23616';
+  ctx.fillRect(-75, -38, 38, 34);
+  ctx.fillStyle = '#dcdde1';
+  ctx.fillRect(-52, -52, 8, 16);
+
+  ctx.fillStyle = '#fbc531';
+  ctx.fillRect(-66, -28, 7, 7);
+  ctx.restore();
+}
+
+/**
+ * ============================================================================
+ * 9. CONTROLE DE INTERFACE (HUD, MODAIS, INPUTS)
+ * ============================================================================
+ */
+function updateHUD() {
+  document.getElementById('val-hp').innerText = `${Math.ceil(player.hp)}/${player.maxHp}`;
+  document.getElementById('bar-hp').style.width = `${(player.hp / player.maxHp) * 100}%`;
+  document.getElementById('val-hunger').innerText = `${Math.ceil(player.hunger)}%`;
+  document.getElementById('bar-hunger').style.width = `${player.hunger}%`;
+  document.getElementById('val-thirst').innerText = `${Math.ceil(player.thirst)}%`;
+  document.getElementById('bar-thirst').style.width = `${player.thirst}%`;
+  document.getElementById('val-coins').innerText = player.coins;
+
+  const badge = document.getElementById('biome-badge');
+  if (player.x < 900) badge.innerText = 'VILAREJO DE OAKVALE';
+  else if (player.x < 1900) badge.innerText = 'FLORESTA SOMBRIA';
+  else if (player.x < 2800) badge.innerText = 'CAVERNAS PROFUNDAS';
+  else badge.innerText = 'COVIL VULCÂNICO';
+}
+
+function updateInventoryUI() {
+  const bar = document.getElementById('inventory-bar');
+  bar.innerHTML = '';
+
+  for (let i = 0; i < 6; i++) {
+    const slotDiv = document.createElement('div');
+    slotDiv.className = 'inv-slot';
+    slotDiv.innerHTML = `<span class="inv-key">${i + 1}</span>`;
+
+    if (player.inventory[i]) {
+      const slot = player.inventory[i];
+      const item = ITEMS_DB[slot.id];
+      if (player.equippedWeapon === slot.id) slotDiv.classList.add('equipped');
+      slotDiv.title = `${item.name}: ${item.desc}`;
+      slotDiv.innerHTML += `<div style="font-size:18px;">${item.icon}</div><div style="font-size:7px;margin-top:2px;">${item.name.split(' ')[0]}</div>`;
+      if (slot.count > 1) {
+        slotDiv.innerHTML += `<span class="inv-count">x${slot.count}</span>`;
+      }
+      slotDiv.onclick = () => useInventorySlot(i);
+    }
+    bar.appendChild(slotDiv);
+  }
+}
+
+function startGame() {
+  document.getElementById('screen-creator').classList.add('hidden');
+  document.getElementById('hud').classList.remove('hidden');
+  audio.init();
+  resizeCanvas();
+  initWorld();
+  gameState.started = true;
+  gameState.paused = false;
+}
+
+function enterPostGame() {
+  document.getElementById('screen-victory').classList.add('hidden');
+  gameState.postGame = true;
+  gameState.paused = false;
+  player.x = 760;
+  player.y = 540;
+  player.hp = player.maxHp;
+  player.hunger = 100;
+  player.thirst = 100;
+  updateHUD();
+}
+
+function resetToCreator() {
+  document.querySelectorAll('.overlay').forEach(el => el.classList.add('hidden'));
+  document.getElementById('hud').classList.add('hidden');
+  document.getElementById('dialogue-box').classList.add('hidden');
+  gameState.started = false;
+  document.getElementById('screen-creator').classList.remove('hidden');
+  initCreatorUI();
+}
+
+function confirmRestart() {
+  if (confirm('Deseja reiniciar a jornada desde a criação de personagem?')) {
+    resetToCreator();
+  }
+}
+
+function openSettings() {
+  gameState.paused = true;
+  document.getElementById('screen-settings').classList.remove('hidden');
+}
+
+function closeSettings() {
+  document.getElementById('screen-settings').classList.add('hidden');
+  gameState.paused = false;
+}
+
+function togglePixelFilter() {
+  settings.pixelFilter = !settings.pixelFilter;
+  canvas.classList.toggle('pixelated', settings.pixelFilter);
+  document.getElementById('btn-pixel-filter').innerText = settings.pixelFilter ? 'ATIVADO' : 'SUAVE';
+}
+
+function toggleParticles() {
+  settings.particles = !settings.particles;
+  document.getElementById('btn-particles').innerText = settings.particles ? 'ATIVADO' : 'DESATIVADO';
+}
+
+function updateAudioSettings() {
+  audio.bgmVol = parseFloat(document.getElementById('vol-bgm').value);
+  audio.sfxVol = parseFloat(document.getElementById('vol-sfx').value);
+}
+
+function toggleMute() {
+  audio.muted = !audio.muted;
+  document.getElementById('btn-mute').innerText = audio.muted ? 'MUDO 🔇' : 'SOM ATIVO 🔊';
+}
+
+function triggerGameOver(reason) {
+  gameState.paused = true;
+  document.getElementById('death-reason').innerText = reason;
+  document.getElementById('screen-gameover').classList.remove('hidden');
+}
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+
+window.addEventListener('resize', resizeCanvas);
+
+window.addEventListener('keydown', (e) => {
+  keys[e.code] = true;
+  if (!gameState.started || gameState.paused) return;
+
+  if (e.code === 'Space') {
+    e.preventDefault();
+    playerAttack();
+  } else if (e.code === 'KeyE') {
+    interactWithNearestNPC();
+  } else if (e.code.startsWith('Digit')) {
+    const num = parseInt(e.code.replace('Digit', ''), 10);
+    if (num >= 1 && num <= 6) useInventorySlot(num - 1);
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  keys[e.code] = false;
+});
+
+canvas.addEventListener('mousedown', (e) => {
+  if (e.button === 0 && gameState.started && !gameState.paused) {
+    playerAttack();
+  }
+});
+
+let lastTime = performance.now();
+function gameLoop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  update(dt);
+  render();
+  requestAnimationFrame(gameLoop);
+}
+
+initCreatorUI();
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
